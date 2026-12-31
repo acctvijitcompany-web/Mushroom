@@ -6,27 +6,37 @@
   <title>ระบบควบคุมโรงเรือนเพาะเห็ด</title>
   <style>
     * { box-sizing:border-box; }
-    html, body { margin:0; min-height:100%; background:#edf3fa; }
-    #rcaApp { display:block; width:100%; min-height:100vh; border:0; background:#edf3fa; }
+    html, body { margin:0; min-height:100%; background:#0e1620; }
+    #rcaApp { display:block; width:100%; height:100vh; border:0; background:#0e1620; }
+    #help { display:none; margin:0; padding:14px 16px; background:#fff4d6; color:#3d2c00; font:16px/1.6 system-ui, sans-serif; }
+    #help a { color:#0b57a4; font-weight:600; }
   </style>
 </head>
 <body>
-  <!-- เปลี่ยน YOUR_WEB_APP_URL เป็น URL ที่ลงท้ายด้วย /exec จาก Deploy ของ Apps Script -->
+  <p id="help">ถ้าหน้านี้ไม่แสดง <a id="open" target="_blank" rel="noopener">เปิดระบบในแท็บใหม่</a> หรือลองในหน้าต่างไม่ระบุตัวตน (มักเกิดเมื่อลงชื่อเข้าใช้ Google หลายบัญชี)</p>
   <iframe
     id="rcaApp"
     src="https://script.google.com/macros/s/AKfycbyYGJlomANjFRyF-84X3JbNywoQhdL43lFU6H6nMhzjODsKahXWrUzHypkqJyw4z_Gk0g/exec"
-    title="FMEA"
-    loading="eager"
+    title="แบบจำลองโรงเรือนเห็ด"
     allow="clipboard-write"
     referrerpolicy="strict-origin-when-cross-origin">
   </iframe>
   <script>
-    const frame = document.getElementById('rcaApp');
+    const frame = document.getElementById('rcaApp'), help = document.getElementById('help');
+    document.getElementById('open').href = frame.src.replace('?embed=1', '');
+
+    // ไม่ได้รับสัญญาณจากระบบใน 15 วินาที: แสดงทางแก้ให้ผู้ใช้
+    const timer = setTimeout(() => { help.style.display = 'block'; }, 15000);
+
     window.addEventListener('message', event => {
+      if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(event.origin)) return;
       const data = event.data || {};
       if (data.type !== 'RCA_IFRAME_HEIGHT') return;
       const height = Number(data.height);
-      if (Number.isFinite(height) && height >= 320) frame.style.height = `${height}px`;
+      if (!Number.isFinite(height) || height < 320 || height > 10000) return;
+      clearTimeout(timer);
+      help.style.display = 'none';
+      frame.style.height = `${Math.ceil(height)}px`;
     });
   </script>
 </body>
